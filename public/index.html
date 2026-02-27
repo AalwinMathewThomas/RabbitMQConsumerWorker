@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RabbitMQ Updates</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+
+    .header {
+      padding: 20px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .header h1 {
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 3px;
+      font-size: 13px;
+      background: #eee;
+    }
+
+    .status.connected {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status.disconnected {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .messages-container {
+      padding: 20px;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #999;
+      padding: 40px;
+    }
+
+    .message {
+      background: #f9f9f9;
+      border: 1px solid #eee;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-radius: 3px;
+    }
+
+    .message-time {
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 5px;
+    }
+
+    .message-content {
+      color: #333;
+      font-size: 14px;
+    }
+
+    .message-queue {
+      font-size: 11px;
+      color: #999;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>RabbitMQ Updates</h1>
+      <div id="status" class="status disconnected">Connecting...</div>
+    </div>
+
+    <div class="messages-container" id="messagesContainer">
+      <div class="empty-state" id="emptyState">
+        <p>No messages yet</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  
+  <script>
+    const socket = io();
+    const statusElement = document.getElementById('status');
+    const messagesContainer = document.getElementById('messagesContainer');
+    const emptyState = document.getElementById('emptyState');
+    let messageCount = 0;
+
+    socket.on('connect', () => {
+      statusElement.textContent = 'Connected';
+      statusElement.className = 'status connected';
+    });
+
+    socket.on('disconnect', () => {
+      statusElement.textContent = 'Disconnected';
+      statusElement.className = 'status disconnected';
+    });
+
+    socket.on('message', (data) => {
+      if (messageCount === 0) {
+        emptyState.style.display = 'none';
+      }
+      messageCount++;
+      
+      const messageDiv = document.createElement('div');
+      messageDiv.className = 'message';
+      messageDiv.innerHTML = `
+        <div class="message-time">${data.timestamp}</div>
+        <div class="message-content">${escapeHtml(data.content)}</div>
+        <div class="message-queue">Queue: ${data.queueName}</div>
+      `;
+      
+      messagesContainer.insertBefore(messageDiv, messagesContainer.firstChild);
+    });
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
